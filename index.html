@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Ridgeway Hub">
+<meta name="theme-color" content="#16384f">
+<link rel="apple-touch-icon" href="ra-light.png">
+<title>Ridgeway Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: navy Ridgeway bar on top, jobsite cards on a cool grey sheet, one job = one page with a tab strip. Phone first. */
+:root{--bg:#edf1f6;--card:#ffffff;--ink:#10212e;--muted:#5b6b7c;--line:#d6dee8;--soft:#e6ecf3;--pri:#16384f;--acc:#1f8fc6;--onpri:#ffffff;
+--ok:#15803d;--okbg:#dcfce7;--warn:#92400e;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;
+--fd:Barlow,system-ui,sans-serif;--fb:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1722;--card:#12222f;--ink:#e6eef5;--muted:#93a5b8;--line:#22384a;--soft:#182b3c;--pri:#0f2a3d;--acc:#36a9e1;--ok:#4ade80;--okbg:#12301f;--warn:#fcd34d;--warnbg:#3b2f10;--bad:#fca5a5;--badbg:#3b1a1a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1722;--card:#12222f;--ink:#e6eef5;--muted:#93a5b8;--line:#22384a;--soft:#182b3c;--pri:#0f2a3d;--acc:#36a9e1;--ok:#4ade80;--okbg:#12301f;--warn:#fcd34d;--warnbg:#3b2f10;--bad:#fca5a5;--badbg:#3b1a1a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--fb);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+img{max-width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:var(--pri);color:var(--onpri);display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:3px solid var(--acc)}
+.bar img{height:30px;width:auto;display:block}
+.bar .ttl{font:700 20px/1 var(--fd);letter-spacing:.04em;text-transform:uppercase}
+.bar .sub{font-size:12px;opacity:.8;margin-top:3px}
+.bar .grow{flex:1;min-width:0}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.9;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#f5b942}
+.dot.on{background:#4ade80}.dot.off{background:#f87171}
+</style>
+<header class="bar">
+  <img src="ra-light.png" alt="Ridgeway Aluminum">
+  <div class="grow"><div class="ttl">Ridgeway Hub</div><div class="sub">Shared between Matt and Josh</div></div>
+  <div class="sync"><span class="dot" id="dot"></span><span id="synctxt">Connecting</span></div>
+</header>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+main.withcomp{padding-bottom:110px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{flex:1;min-width:160px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.btn{background:var(--pri);color:var(--onpri);border:0;border-radius:10px;padding:11px 14px;font-weight:600;white-space:nowrap}
+:root[data-theme="dark"] .btn,.btn.acc{background:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{background:var(--acc)}}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.sm{padding:7px 10px;font-size:14px;border-radius:8px}
+.btn.danger{background:var(--badbg);color:var(--bad)}
+.btn:disabled{opacity:.55}
+.sec{font:700 13px/1 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+a.job,button.job{display:flex;align-items:center;gap:12px;text-align:left;width:100%;text-decoration:none;color:inherit}
+.job .nm{font:600 18px/1.2 var(--fd)}
+.job .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.job .grow{flex:1;min-width:0}
+.job.general{border-left:5px solid var(--acc)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.pill.bad{background:var(--badbg);color:var(--bad)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.acc{background:var(--acc);color:#fff}
+.newdot{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none}
+.chev{color:var(--muted);font-size:20px;flex:none}
+.empty{color:var(--muted);font-size:15px;text-align:center;padding:22px 12px;border:1px dashed var(--line);border-radius:12px}
+.act{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.act:last-child{border-bottom:0}
+.act .k{font-weight:600;color:var(--acc);flex:none;width:92px}
+.act .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.act .w{color:var(--muted);font-size:12px;flex:none}
+.jobhead{display:flex;gap:10px;align-items:flex-start}
+.jobhead h1{font-size:26px;line-height:1.1}
+.back{background:var(--soft);border:0;border-radius:10px;padding:8px 12px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-weight:600;font-size:14px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.tab .n{font-variant-numeric:tabular-nums;opacity:.75;margin-left:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:460px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.tile b{display:block;font:700 26px/1 var(--fd);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.alert b{color:var(--bad)}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+a{color:var(--acc)}
+.item{display:flex;gap:12px;align-items:flex-start}
+.item .grow{flex:1;min-width:0}
+.item h3{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.item p{margin:4px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.by{font-size:12px;color:var(--muted);margin-top:6px}
+.edit{background:none;border:0;color:var(--muted);padding:4px 6px;font-size:13px;text-decoration:underline;flex:none}
+.thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none;background:var(--soft);padding:0;display:block}
+.defic{border-left:5px solid var(--bad)}.defic.fixed{border-left-color:var(--ok)}
+.chk{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);background:var(--card);flex:none;font-weight:700;color:var(--ok);line-height:1}
+.defic.fixed .chk{background:var(--okbg);border-color:var(--ok)}
+.bldg{background:var(--soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bldg>.item h3{font-size:19px}
+.unit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.ufil{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.ufil::-webkit-scrollbar{display:none}
+.floor{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 6px}
+.fhead{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.fhead h3{font-size:19px}.fhead .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.urow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.unum{width:56px;flex:none;font:700 17px/1.1 var(--fd);font-variant-numeric:tabular-nums;background:none;border:0;text-align:left;color:var(--ink);padding:8px 0;overflow-wrap:anywhere}
+.cats{display:flex;gap:4px;flex:1;min-width:0}
+.cat{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;padding:8px 0;font-size:12px;font-weight:700}
+.cat[aria-pressed="true"]{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.cat.g[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.cat.x[aria-pressed="true"]{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.unote{font-size:13px;color:var(--muted);padding:0 0 6px 64px;overflow-wrap:anywhere}
+.prog{display:grid;grid-template-columns:92px 1fr 64px;gap:6px 10px;align-items:center;font-size:14px}
+.prog i{display:block;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--acc);border-radius:4px}
+.prog span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ph{position:relative;border:0;padding:0;background:var(--soft);border-radius:10px;overflow:hidden;aspect-ratio:1}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fchip{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:8px;padding:6px 10px;font-size:14px;text-decoration:none;color:var(--ink);max-width:100%;margin-top:6px}
+.fchip b{background:var(--pri);color:var(--onpri);border-radius:5px;font-size:11px;padding:2px 5px;flex:none}
+.fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat{display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;font-size:12px;color:var(--muted);margin:8px 0 2px}
+.msg{max-width:84%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;align-self:flex-start}
+.msg.me{align-self:flex-end;background:var(--acc);border-color:var(--acc);color:#fff;border-radius:14px 14px 4px 14px}
+.msg.me a{color:#fff}.msg.me .by{color:rgba(255,255,255,.8)}
+.msg.me .fchip{background:rgba(255,255,255,.2);color:#fff}
+.msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg img.att{display:block;max-height:220px;border-radius:8px;margin-top:6px}
+.msg .who{font-size:12px;font-weight:700;margin-bottom:2px;color:var(--acc)}
+.msg .del{background:none;border:0;color:inherit;opacity:.7;font-size:12px;text-decoration:underline;padding:0;margin-left:8px}
+</style>
+<main id="main">
+  <div class="empty" id="boot">Loading the hub…</div>
+</main>
+
+<style>
+.comp{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:1px solid var(--line);padding:10px 12px}
+.comp .in{max-width:860px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.comp textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);max-height:120px}
+.comp .clip{background:var(--soft);border:0;border-radius:10px;width:44px;height:44px;font-size:20px;flex:none}
+.comp .pend{max-width:860px;margin:0 auto 6px;font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+.scrim{position:fixed;inset:0;z-index:30;background:rgba(6,16,26,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{font-size:22px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+.fld textarea{min-height:84px;resize:vertical}
+.sheet .foot{display:flex;gap:8px;align-items:center}
+.sheet .foot .sp{flex:1}
+.err{color:var(--bad);font-size:14px}
+.light{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;color:#fff}
+.light img{max-width:100%;max-height:78%;object-fit:contain;border-radius:6px}
+.light .cap{font-size:15px;text-align:center;overflow-wrap:anywhere}
+.light .row{justify-content:center}
+.light a{color:#fff}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px)}
+</style>
+<div class="comp" id="comp" hidden>
+  <div class="pend" id="pend" hidden></div>
+  <div class="in">
+    <button class="clip" id="clip" type="button" aria-label="Attach a photo or file">+</button>
+    <textarea id="msgtxt" rows="1" placeholder="Message" aria-label="Message"></textarea>
+    <button class="btn acc" id="send" type="button">Send</button>
+  </div>
+  <input type="file" id="msgfile" hidden accept="image/*,application/pdf,video/mp4,video/webm,.csv,.txt,.md,.json">
+</div>
+<div class="scrim" id="scrim" hidden><form class="sheet" id="sheet" novalidate></form></div>
+<div class="light" id="light" hidden></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="config.js"></script>
+<script src="shim.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function nid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+var CATS=[["m","Measured","Meas"],["f","Fabricated","Fab"],["i","Installed","Inst"],["g","Glass","Glass"],["x","Need to fix","Fix"]];
+var PLAN_TITLES=["Site access","Parking","Hoist / crane","Lockbox / keys","Decks to leave off","Material storage","Site hours","Safety / orientation","Power and water"];
+var KINDS={
+  bldg:{label:"Building note",fields:[["name","Building name","text",1],["levels","Levels / storeys","text"],["notes","Notes","area"]]},
+  contact:{label:"Contact",fields:[["name","Name","text",1],["role","Role (site super, PM…)","text"],["company","Company","text"],["phone","Phone","tel"],["email","Email","email"],["notes","Notes","area"]]},
+  photo:{label:"Photo",file:"image",fileReq:1,multi:1,fields:[["caption","Caption","text"],["where","Unit or location","text"]]},
+  plan:{label:"Site plan detail",file:"any",fields:[["title","Title","text",1,PLAN_TITLES],["detail","Details","area"],["link","Link to a drawing or folder (https://)","url"]]},
+  defic:{label:"Deficiency",file:"image",fields:[["title","What needs fixing","text",1],["where","Unit or location","text"],["detail","Details","area"],["status","Status","select",0,["Open","Fixed"]]]},
+  file:{label:"File",file:"any",fileReq:1,fields:[["label","Label (what is it?)","text"],["link","Or paste a link instead of uploading (https://)","url"]]}
+};
+var TABS=[["over","Overview"],["msg","Messages"],["bldg","Floors & units"],["contact","Contacts"],["photo","Photos"],["plan","Site plan"],["defic","Deficiencies"],["file","Files"]];
+var GEN_TABS={msg:1,contact:1,photo:1,file:1};
+var KLABEL={msg:"Message",bldg:"Building",unit:"Unit",contact:"Contact",photo:"Photo",plan:"Site plan",defic:"Deficiency",file:"File"};
+var KTAB={unit:"bldg"};
+
+var db=null,user=null,assets=null,me=null,ready=false,readOnly=false;
+var jobs=[],items=[],floors=[],ufilter="all",names={},route={view:"home",id:null},tab="over",dfilter="Open",q="";
+var imode="job",pendTab=null,pendFile=null,lastMsgCount=-1,seen={};
+try{seen=JSON.parse(localStorage.getItem("rh-seen")||"{}")||{}}catch(e){}
+function saveSeen(){try{localStorage.setItem("rh-seen",JSON.stringify(seen))}catch(e){}}
+
+function toast(t){var el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},3800)}
+function setSync(cls,txt){$("#dot").className="dot "+cls;$("#synctxt").textContent=txt}
+function whyFail(e){var c=e&&e.code;
+  if(c==="invalid_argument"){readOnly=true;return "You have view-only access. Ask Matt to share the hub with you as a Contributor."}
+  if(c==="quota_exceeded"||c==="quota_or_state")return "The hub's storage is full. Delete some old photos or files, then try again.";
+  if(c==="too_large")return "That file is over 20 MB. Shrink it or split it, then try again.";
+  if(c==="unsupported_type")return "That file type could not be uploaded. Try saving it as a PDF.";
+  if(c==="rate_limited"||c==="resource_exhausted")return "Too many changes at once. Wait a few seconds and try again.";
+  return "That didn't save. Check your signal and try again."}
+
+function name(id){if(id==="import")return "Imported from your files";return (id&&names[id])||(id&&id===me?"You":"Someone")}
+function lchip(u){return /^https:\/\//.test(u||"")?'<a class="fchip" href="'+esc(u)+'" target="_blank" rel="noopener"><b>LINK</b><span>'+esc(/drive\.google|docs\.google/.test(u)?"Open in Google Drive":u.replace(/^https:\/\//,""))+'</span></a>':""}
+function when(t){if(!t)return "";var d=new Date(t),n=new Date();var tm=d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  if(d.toDateString()===n.toDateString())return tm;
+  var o={month:"short",day:"numeric"};if(d.getFullYear()!==n.getFullYear())o.year="numeric";return d.toLocaleDateString([],o)+" "+tm}
+function dayLabel(t){var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return "Today";
+  var y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return "Yesterday";
+  return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}
+function byline(it){return esc(name(it.by))+" · "+esc(when(it.at))+(it.edited?" · edited":"")}
+function jobById(id){if(id==="general")return {id:"general",name:"General",builder:"Not tied to a jobsite"};for(var i=0;i<jobs.length;i++)if(jobs[i].id===id)return jobs[i];return null}
+function of(job,kind){return items.filter(function(x){return x.job===job&&(!kind||x.kind===kind)})}
+function ncmp(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true})}
+function jobFloors(job){return floors.filter(function(f){return f.job===job}).sort(function(a,b){return ncmp(a.bldg||"",b.bldg||"")||((a.order==null?999:a.order)-(b.order==null?999:b.order))||ncmp(a.level,b.level)})}
+function ukeys(f){return Object.keys(f.units||{}).sort(ncmp)}
+function tally(job){var t={n:0,m:0,f:0,i:0,g:0,x:0};jobFloors(job).forEach(function(fl){ukeys(fl).forEach(function(k){var u=fl.units[k]||{};t.n++;CATS.forEach(function(c){if(u[c[0]])t[c[0]]++})})});return t}
+function floorById(id){for(var i=0;i<floors.length;i++)if(floors[i].id===id)return floors[i];return null}
+function floorName(fl){var l=String(fl.level||"");return (fl.bldg?fl.bldg+" \u00b7 ":"")+(/^\d+$/.test(l)?"Floor "+l:l)}
+function parseUnits(txt){var out=[],seen={};String(txt||"").split(/[\s,;]+/).forEach(function(p){p=p.replace(/[^A-Za-z0-9\-]/g,"");if(!p)return;var m=/^(\d+)-(\d+)$/.exec(p);
+  if(m&&+m[2]>=+m[1]&&+m[2]-+m[1]<200){for(var n=+m[1];n<=+m[2];n++){if(!seen[n]){seen[n]=1;out.push(String(n))}}}else if(!seen[p]){seen[p]=1;out.push(p)}});return out}
+function blob(id){return window.HUB_BLOB?window.HUB_BLOB(id):"/_blob/"+encodeURIComponent(id)}
+function flink(id){return window.HUB_LINK?window.HUB_LINK(id):blob(id)}
+function isImg(a){return a&&/^image\//.test(a.ct||"")}
+function ext(a){var m=/\.([a-z0-9]{1,5})$/i.exec(a.name||"");if(m)return m[1].toUpperCase();return ((a.ct||"").split("/")[1]||"FILE").toUpperCase().slice(0,4)}
+function size(n){if(!n)return "";return n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
+function fchip(a){return '<a class="fchip" href="'+flink(a.id)+'" target="_blank" rel="noopener"><b>'+esc(ext(a))+'</b><span>'+esc(a.name||"File")+'</span><small>'+esc(size(a.size))+'</small></a>'}
+function attach(it){var a=it.asset;if(!a||!a.id)return "";
+  if(isImg(a))return '<button type="button" class="thumb" data-act="view" data-id="'+esc(it.id)+'" aria-label="Open photo"><img src="'+blob(a.id)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:7px"></button>';
+  return ""}
+function mapLink(addr){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(addr)}
+function hasNew(job){var s=seen[job]||0;for(var i=0;i<items.length;i++){var x=items[i];if(x.job===job&&x.by!==me&&x.by!=="import"&&x.at>s)return true}return false}
+function lastAt(job){var m=0;for(var i=0;i<items.length;i++)if(items[i].job===job&&items[i].at>m)m=items[i].at;return m}
+function summary(it){if(it.kind==="msg")return it.text||(it.asset?"Sent "+(it.asset.name||"a file"):"");
+  return it.title||it.name||it.number&&("Unit "+it.number)||it.caption||it.label||(it.asset&&it.asset.name)||""}
+
+/* ---------- views ---------- */
+function render(){
+  var m=$("#main");
+  if(!ready&&!jobs.length&&!items.length){return}
+  if(route.view==="job"&&!jobById(route.id)){route={view:"home",id:null}}
+  if(route.view==="home")renderHome(m);else if(route.view==="inbox")renderInbox(m);else renderJob(m);
+  var showComp=route.view==="job"&&tab==="msg"&&!readOnly;
+  $("#comp").hidden=!showComp;m.classList.toggle("withcomp",showComp);
+  $("#clip").hidden=!assets;
+  resolveNames();
+}
+function renderHome(m){
+  if(m.dataset.view!=="home"){
+    m.dataset.view="home";
+    m.innerHTML='<div id="banner"></div><div class="row"><input class="search" id="q" type="search" placeholder="Find a jobsite or builder" aria-label="Find a jobsite"><button class="btn" type="button" data-act="newjob">+ Jobsite</button></div>'+
+      '<div class="list" id="joblist"></div><div class="sec">Latest activity</div><div class="card" id="recent"></div>';
+    $("#q").value=q;
+  }
+  $("#banner").innerHTML=readOnly?'<div class="note">You have view-only access, so you can read everything but not add to it. Ask Matt to share the hub with you as a Contributor.</div>':"";
+  var ql=q.trim().toLowerCase();
+  var list=jobs.filter(function(j){return !ql||((j.name||"")+" "+(j.builder||"")+" "+(j.address||"")).toLowerCase().indexOf(ql)>=0});
+  list.sort(function(a,b){var d=lastAt(b.id)-lastAt(a.id);return d||String(a.name).localeCompare(String(b.name))});
+  var h="";
+  if(!ql){var gm=of("general","msg").length,am=items.filter(function(x){return x.kind==="msg"&&jobById(x.job)}),anew=am.some(function(x){return x.by!==me&&x.by!=="import"&&x.at>(seen[x.job]||0)});
+    h+='<a class="card job general" href="#messages"><div class="grow"><div class="nm">All messages</div><div class="meta">Every message from every jobsite in one place, sorted by job</div></div>'+(anew?'<span class="newdot" title="New"></span>':"")+(am.length?'<span class="pill">'+am.length+' msg</span>':"")+'<span class="chev">›</span></a>';
+    h+='<a class="card job general" href="#job-general"><div class="grow"><div class="nm">General</div><div class="meta">Messages, files and contacts not tied to one jobsite</div></div>'+(hasNew("general")?'<span class="newdot" title="New"></span>':"")+(gm?'<span class="pill">'+gm+' msg</span>':"")+'<span class="chev">›</span></a>'}
+  list.forEach(function(j){
+    var open=of(j.id,"defic").filter(function(x){return x.status!=="Fixed"}).length,tf=tally(j.id).x;
+    h+='<a class="card job" href="#job-'+esc(j.id)+'"><div class="grow"><div class="nm">'+esc(j.name)+'</div><div class="meta">'+esc([j.builder,j.address].filter(Boolean).join(" · "))+'</div></div>'+
+      (hasNew(j.id)?'<span class="newdot" title="New"></span>':"")+(tf?'<span class="pill warn">'+tf+' to fix</span>':"")+(open?'<span class="pill bad">'+open+' open</span>':"")+'<span class="chev">›</span></a>'});
+  if(!list.length)h+='<div class="empty">'+(ql?"No jobsite matches that search.":"No jobsites yet. Tap + Jobsite to add the first one.")+'</div>';
+  $("#joblist").innerHTML=h;
+  var rec=items.filter(function(x){return x.by!=="import"}).sort(function(a,b){return b.at-a.at}).slice(0,8),r="";
+  rec.forEach(function(it){var j=jobById(it.job);if(!j)return;
+    r+='<a class="act" href="#job-'+esc(it.job)+'"><span class="k">'+esc(j.name)+'</span><span class="t"><b>'+esc(KLABEL[it.kind]||"")+':</b> '+esc(summary(it)).slice(0,160)+'</span><span class="w">'+esc(when(it.at))+'</span></a>'});
+  $("#recent").innerHTML=r||'<div style="color:var(--muted);font-size:15px">Nothing posted yet. Open a jobsite and add a message, contact or photo.</div>';
+}
+function mrow(x,showJob){var a=x.asset,j=jobById(x.job);
+  return '<div class="act" style="display:block"><div><b style="color:var(--acc)">'+esc(name(x.by))+'</b>'+(showJob&&j?' in <b>'+esc(j.name)+'</b>':"")+' <span class="w">'+esc(when(x.at))+'</span></div>'+(x.text?'<div class="t" style="white-space:pre-wrap">'+esc(x.text)+'</div>':"")+
+    (a&&a.id?(isImg(a)?'<img src="'+blob(a.id)+'" alt="'+esc(a.name||"Photo")+'" data-act="view" data-id="'+esc(x.id)+'" loading="lazy" style="display:block;max-height:160px;border-radius:8px;margin-top:6px">':fchip(a)):"")+
+    (showJob&&j?'<div><button class="edit" type="button" data-act="gomsg" data-id="'+esc(j.id)+'" style="padding-left:0">Open '+esc(j.name)+' messages</button></div>':"")+'</div>'}
+function renderInbox(m){
+  m.dataset.view="inbox";
+  var ms=items.filter(function(x){return x.kind==="msg"&&jobById(x.job)});
+  var h='<div class="jobhead"><button class="back" type="button" data-act="home">‹ Jobs</button><div style="flex:1;min-width:0"><h1>Messages</h1><div class="job"><div class="meta">'+ms.length+' message'+(ms.length===1?"":"s")+' across all jobsites</div></div></div></div>'+
+    '<div class="row"><button class="tab" type="button" data-act="imode" data-m="job" aria-selected="'+(imode==="job")+'">By job</button><button class="tab" type="button" data-act="imode" data-m="new" aria-selected="'+(imode==="new")+'">Newest first</button></div>';
+  if(!ms.length){m.innerHTML=h+'<div class="empty">No messages yet. Open a jobsite or General, go to Messages and send the first one. Everything sent anywhere in the hub shows up here.</div>';return}
+  if(imode==="new"){h+='<div class="card">'+ms.slice().sort(function(a,b){return b.at-a.at}).map(function(x){return mrow(x,true)}).join("")+'</div>'}
+  else{var g={};ms.forEach(function(x){(g[x.job]=g[x.job]||[]).push(x)});
+    Object.keys(g).sort(function(a,b){return Math.max.apply(null,g[b].map(function(x){return x.at}))-Math.max.apply(null,g[a].map(function(x){return x.at}))}).forEach(function(id){var j=jobById(id),l=g[id].sort(function(a,b){return a.at-b.at});
+      h+='<section class="floor"><div class="fhead"><div style="flex:1;min-width:0"><h3>'+esc(j.name)+'</h3><div class="meta">'+l.length+' message'+(l.length===1?"":"s")+' \u00b7 last '+esc(when(l[l.length-1].at))+'</div></div>'+(hasNew(id)?'<span class="newdot" title="New" style="margin-top:8px"></span>':"")+'<button class="btn sm" type="button" data-act="gomsg" data-id="'+esc(id)+'">'+(readOnly?"Open":"Reply")+'</button></div>'+l.map(function(x){return mrow(x,false)}).join("")+'</section>'})}
+  m.innerHTML=h}
+function addBtn(kind,label,extra){if(readOnly)return "";return '<button class="btn sm" type="button" data-act="add" data-kind="'+kind+'"'+(extra||"")+'>+ '+label+'</button>'}
+function editBtn(it){return readOnly?"":'<button class="edit" type="button" data-act="edit" data-id="'+esc(it.id)+'">Edit</button>'}
+function renderJob(m){
+  m.dataset.view="job";
+  var j=jobById(route.id),gen=j.id==="general";
+  var tabs=TABS.filter(function(t){return gen?GEN_TABS[t[0]]:true});
+  if(gen&&!GEN_TABS[tab])tab="msg";
+  var cnt={msg:of(j.id,"msg").length,bldg:tally(j.id).n,contact:of(j.id,"contact").length,photo:of(j.id,"photo").length,plan:of(j.id,"plan").length,
+    defic:of(j.id,"defic").filter(function(x){return x.status!=="Fixed"}).length,file:of(j.id,"file").length};
+  var h='<div class="jobhead"><button class="back" type="button" data-act="home">‹ Jobs</button><div style="flex:1;min-width:0"><h1>'+esc(j.name)+'</h1><div class="job"><div class="meta">'+esc(j.builder||"")+'</div></div></div>'+
+    (gen||readOnly?"":'<button class="btn ghost sm" type="button" data-act="editjob">Edit</button>')+'</div>';
+  h+='<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" type="button" data-act="tab" data-tab="'+t[0]+'" aria-selected="'+(tab===t[0])+'">'+t[1]+(cnt[t[0]]?'<span class="n">'+cnt[t[0]]+'</span>':"")+'</button>'}).join("")+'</div>';
+  h+=({over:vOver,msg:vMsg,bldg:vBldg,contact:vContact,photo:vPhoto,plan:vPlan,defic:vDefic,file:vFile}[tab])(j,cnt);
+  m.innerHTML=h;
+  seen[j.id]=Date.now();saveSeen();
+  if(tab==="msg"){var n=cnt.msg;if(n!==lastMsgCount){lastMsgCount=n;window.scrollTo(0,document.documentElement.scrollHeight)}}
+  var sel=m.querySelector('.tab[aria-selected="true"]');if(sel&&sel.scrollIntoView)try{sel.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}
+}
+function vOver(j,c){
+  var h='<div class="tiles">'+
+    '<button class="tile'+(c.defic?" alert":"")+'" type="button" data-act="tab" data-tab="defic"><b>'+c.defic+'</b><span>Open deficiencies</span></button>'+
+    '<button class="tile" type="button" data-act="tab" data-tab="bldg"><b>'+c.bldg+'</b><span>Units</span></button>'+
+    '<button class="tile" type="button" data-act="tab" data-tab="photo"><b>'+c.photo+'</b><span>Photos</span></button>'+
+    '<button class="tile" type="button" data-act="tab" data-tab="file"><b>'+c.file+'</b><span>Files</span></button></div>';
+  var t=tally(j.id);
+  if(t.n){h+='<div class="card"><div class="prog">'+CATS.map(function(cc){return '<span>'+cc[1]+'</span><i><b style="width:'+Math.round(100*t[cc[0]]/t.n)+'%'+(cc[0]==="x"?";background:var(--bad)":"")+'"></b></i><span>'+t[cc[0]]+' / '+t.n+'</span>'}).join("")+'</div></div>'}
+  h+='<div class="card"><dl class="kv"><dt>Builder</dt><dd>'+(esc(j.builder)||"—")+'</dd><dt>Address</dt><dd>'+(j.address?esc(j.address)+' · <a href="'+mapLink(j.address)+'" target="_blank" rel="noopener">Map</a>':"—")+'</dd><dt>Rail</dt><dd>'+(esc([j.railType,j.colour].filter(Boolean).join(" · "))||"—")+'</dd><dt>Notes</dt><dd style="white-space:pre-wrap">'+(esc(j.notes)||"—")+'</dd></dl></div>';
+  var ms=of(j.id,"msg").sort(function(a,b){return b.at-a.at}).slice(0,3);
+  h+='<div class="sec">Latest messages</div>';
+  h+=ms.length?'<div class="card">'+ms.map(function(x){return '<div class="act"><span class="k">'+esc(name(x.by))+'</span><span class="t">'+esc(summary(x)).slice(0,200)+'</span><span class="w">'+esc(when(x.at))+'</span></div>'}).join("")+'</div>':'<div class="empty">No messages on this job yet.</div>';
+  var ds=of(j.id,"defic").filter(function(x){return x.status!=="Fixed"}).sort(function(a,b){return b.at-a.at}).slice(0,5);
+  if(ds.length){h+='<div class="sec">Open deficiencies</div><div class="list">'+ds.map(deficCard).join("")+'</div>'}
+  return h}
+function vMsg(j){
+  var ms=of(j.id,"msg").sort(function(a,b){return a.at-b.at});
+  if(!ms.length)return '<div class="empty">No messages yet. Type one below'+(assets?", or tap + to send a photo or file":"")+'.</div>';
+  var h='<div class="chat">',last="";
+  ms.forEach(function(x){var d=dayLabel(x.at);if(d!==last){h+='<div class="day">'+esc(d)+'</div>';last=d}
+    var mine=x.by===me,a=x.asset;
+    h+='<div class="msg'+(mine?" me":"")+'">'+(mine?"":'<div class="who">'+esc(name(x.by))+'</div>')+(x.text?'<p>'+esc(x.text)+'</p>':"")+
+      (a&&a.id?(isImg(a)?'<img class="att" src="'+blob(a.id)+'" alt="'+esc(a.name||"Photo")+'" data-act="view" data-id="'+esc(x.id)+'" loading="lazy">':fchip(a)):"")+
+      '<div class="by">'+esc(when(x.at))+(mine&&!readOnly?'<button class="del" type="button" data-act="del" data-id="'+esc(x.id)+'">Delete</button>':"")+'</div></div>'});
+  return h+'</div>'}
+function vBldg(j){
+  var fs=jobFloors(j.id),t=tally(j.id);
+  var h='<div class="row">'+(readOnly?"":'<button class="btn sm" type="button" data-act="addfloor">+ Floor</button>')+addBtn("bldg","Building note")+'</div>';
+  if(!fs.length){h+='<div class="empty">No floors yet. Tap + Floor, enter the floor and its unit numbers (like 301-318), and each unit gets Measured, Fabricated, Installed, Glass and Need to fix.</div>'}
+  else{
+    var fl=[["all","All",t.n],["nm","Not measured",t.n-t.m]].concat(CATS.map(function(c){return [c[0],c[1],t[c[0]]]}));
+    if(!fl.some(function(f){return f[0]===ufilter}))ufilter="all";
+    h+='<div class="ufil">'+fl.map(function(f){return '<button class="tab" type="button" data-act="uf" data-f="'+f[0]+'" aria-selected="'+(ufilter===f[0])+'">'+f[1]+'<span class="n">'+f[2]+'</span></button>'}).join("")+'</div>';
+    var shown=0;
+    fs.forEach(function(f){
+      var all=ukeys(f),ks=all.filter(function(k){var u=f.units[k]||{};return ufilter==="all"||(ufilter==="nm"?!u.m:!!u[ufilter])});
+      if(ufilter!=="all"&&!ks.length)return;shown++;
+      var c={};CATS.forEach(function(cc){c[cc[0]]=all.filter(function(k){return (f.units[k]||{})[cc[0]]}).length});
+      h+='<section class="floor"><div class="fhead"><div class="grow" style="flex:1;min-width:0"><h3>'+esc(floorName(f))+'</h3><div class="meta">'+esc([all.length+" unit"+(all.length===1?"":"s"),c.m+" measured",c.f+" fabricated",c.i+" installed",c.g+" glass"].join(" \u00b7 "))+(c.x?' \u00b7 <b style="color:var(--bad)">'+c.x+' to fix</b>':"")+'</div>'+(f.rail?'<div class="meta">'+esc(f.rail)+'</div>':"")+(f.note?'<div class="meta">'+esc(f.note)+'</div>':"")+'</div>'+(readOnly?"":'<button class="edit" type="button" data-act="editfloor" data-fl="'+esc(f.id)+'">Edit</button>')+'</div>';
+      if(!all.length)h+='<div class="unote" style="padding-left:0">No units on this floor yet. Tap Edit to add unit numbers.</div>';
+      ks.forEach(function(k){var u=f.units[k]||{};
+        h+='<div class="urow"><button class="unum" type="button" data-act="unit" data-fl="'+esc(f.id)+'" data-u="'+esc(k)+'" aria-label="Unit '+esc(k)+' details">'+esc(k)+'</button><div class="cats">'+CATS.map(function(cc){return '<button class="cat '+cc[0]+'" type="button" data-act="ut" data-fl="'+esc(f.id)+'" data-u="'+esc(k)+'" data-k="'+cc[0]+'" aria-pressed="'+(!!u[cc[0]])+'" aria-label="'+cc[1]+'"'+(readOnly?" disabled":"")+'>'+cc[2]+'</button>'}).join("")+'</div></div>'+
+          ((u.n||u.r)?'<div class="unote">'+esc([u.r,u.n].filter(Boolean).join(" \u00b7 "))+'</div>':"")});
+      h+='</section>'});
+    if(!shown)h+='<div class="empty">No units match that filter.</div>';
+  }
+  var bs=of(j.id,"bldg").sort(function(a,b){return ncmp(a.name,b.name)});
+  if(bs.length)h+='<div class="sec">Building notes</div><div class="list">'+bs.map(function(b){return '<div class="card item"><div class="grow"><h3>'+esc(b.name)+'</h3>'+(b.levels?'<p>'+esc(b.levels)+' levels</p>':"")+(b.notes?'<p>'+esc(b.notes)+'</p>':"")+'</div>'+editBtn(b)+'</div>'}).join("")+'</div>';
+  return h}
+function vContact(j){
+  var cs=of(j.id,"contact").sort(function(a,b){return String(a.name).localeCompare(String(b.name))});
+  var h='<div class="row">'+addBtn("contact","Contact")+'</div>';
+  if(!cs.length)return h+'<div class="empty">No contacts yet. Add the site super, PM or anyone you both need to reach.</div>';
+  return h+'<div class="list">'+cs.map(function(c){var ph=String(c.phone||"").replace(/[^\d+]/g,"");
+    return '<div class="card item"><div class="grow"><h3>'+esc(c.name)+'</h3>'+([c.role,c.company].filter(Boolean).length?'<p>'+esc([c.role,c.company].filter(Boolean).join(" · "))+'</p>':"")+
+      (c.phone?'<p><a href="tel:'+esc(ph)+'">'+esc(c.phone)+'</a></p>':"")+(c.email?'<p><a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a></p>':"")+(c.notes?'<p>'+esc(c.notes)+'</p>':"")+'</div>'+editBtn(c)+'</div>'}).join("")+'</div>'}
+function vPhoto(j){
+  var ps=of(j.id,"photo").sort(function(a,b){return b.at-a.at});
+  var h='<div class="row">'+(assets?addBtn("photo","Photos"):"")+'</div>'+(assets||readOnly?"":'<div class="note">Photo upload isn\'t available on this view. Ask Matt to share the hub with you as a Contributor or Editor.</div>');
+  if(!ps.length)return h+'<div class="empty">No photos yet. Add site photos and tag the unit or location so they are easy to find.</div>';
+  return h+'<div class="grid">'+ps.map(function(p){var cap=[p.where,p.caption].filter(Boolean).join(" · ");
+    return '<button class="ph" type="button" data-act="view" data-id="'+esc(p.id)+'"><img src="'+blob(p.asset&&p.asset.id)+'" alt="'+esc(cap||"Site photo")+'" loading="lazy">'+(cap?'<span>'+esc(cap)+'</span>':"")+'</button>'}).join("")+'</div>'}
+function vPlan(j){
+  var ps=of(j.id,"plan").sort(function(a,b){return a.at-b.at});
+  var h='<div class="row">'+addBtn("plan","Site plan detail")+'</div>';
+  if(!ps.length)return h+'<div class="empty">Nothing here yet. Add access, parking, hoist, lockbox and which decks to leave off, and attach the site plan drawing.</div>';
+  return h+'<div class="list">'+ps.map(function(p){return '<div class="card item">'+attach(p)+'<div class="grow"><h3>'+esc(p.title)+'</h3>'+(p.detail?'<p>'+esc(p.detail)+'</p>':"")+(p.asset&&p.asset.id&&!isImg(p.asset)?fchip(p.asset):"")+lchip(p.link)+'<div class="by">'+byline(p)+'</div></div>'+editBtn(p)+'</div>'}).join("")+'</div>'}
+function deficCard(d){var fx=d.status==="Fixed";
+  return '<div class="card item defic'+(fx?" fixed":"")+'">'+(readOnly?"":'<button class="chk" type="button" data-act="tog" data-id="'+esc(d.id)+'" aria-label="'+(fx?"Mark open again":"Mark fixed")+'">'+(fx?"✓":"")+'</button>')+
+    '<div class="grow"><h3>'+esc(d.title)+'</h3>'+(d.where?'<p><b>'+esc(d.where)+'</b></p>':"")+(d.detail?'<p>'+esc(d.detail)+'</p>':"")+
+    '<div class="by">'+(fx?"Fixed":"Open")+' · '+byline(d)+'</div></div>'+attach(d)+editBtn(d)+'</div>'}
+function vDefic(j){
+  var all=of(j.id,"defic").sort(function(a,b){return b.at-a.at});
+  var ds=all.filter(function(d){return dfilter==="All"||(dfilter==="Fixed")===(d.status==="Fixed")});
+  var h='<div class="row">'+addBtn("defic","Deficiency")+'<span style="flex:1"></span>'+["Open","Fixed","All"].map(function(f){return '<button class="tab" type="button" data-act="df" data-f="'+f+'" aria-selected="'+(dfilter===f)+'">'+f+'</button>'}).join("")+'</div>';
+  if(!ds.length)return h+'<div class="empty">'+(all.length?"Nothing under "+dfilter+".":"No deficiencies logged. Add one with the unit, what needs fixing and a photo.")+'</div>';
+  return h+'<div class="list">'+ds.map(deficCard).join("")+'</div>'}
+function vFile(j){
+  var fs=of(j.id,"file").sort(function(a,b){return b.at-a.at});
+  var h='<div class="row">'+addBtn("file",assets?"File or link":"Link")+'</div>';
+  if(!fs.length)return h+'<div class="empty">No files yet. Add drawings, cut sheets, PDFs and spreadsheets saved as CSV.</div>';
+  return h+'<div class="list">'+fs.map(function(f){return '<div class="card item">'+attach(f)+'<div class="grow"><h3>'+esc(f.label||(f.asset&&f.asset.name)||"File")+'</h3>'+(f.asset&&f.asset.id?fchip(f.asset):"")+lchip(f.link)+'<div class="by">'+byline(f)+'</div></div>'+editBtn(f)+'</div>'}).join("")+'</div>'}
+
+/* ---------- names ---------- */
+var nameBusy=false;
+function resolveNames(){
+  if(!user||nameBusy)return;var need=[],seenIds={};
+  items.forEach(function(x){if(x.by&&x.by!=="import"&&!(x.by in names)&&!seenIds[x.by]){seenIds[x.by]=1;need.push(x.by)}});
+  if(!need.length)return;nameBusy=true;
+  user.profiles(need).then(function(ps){need.forEach(function(id){var n=ps&&ps[id]&&ps[id].name;names[id]=n?String(n).split(" ")[0]:""});nameBusy=false;render()},function(){need.forEach(function(id){names[id]=""});nameBusy=false});
+}
+
+/* ---------- files ---------- */
+var OKT=/^(image\/(png|jpeg|gif|webp|svg\+xml)|video\/(mp4|webm)|application\/(pdf|json)|text\/(csv|markdown|plain))$/;
+var EXT={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",pdf:"application/pdf",mp4:"video/mp4",webm:"video/webm",csv:"text/csv",md:"text/markdown",txt:"text/plain",json:"application/json"};
+function prep(file){
+  var nm=file.name||"file",e=(/\.([a-z0-9]+)$/i.exec(nm)||[])[1];e=e?e.toLowerCase():"";
+  var type=OKT.test(file.type)?file.type:(EXT[e]||"");
+  var pic=/^image\//.test(file.type)||/^(heic|heif|jpg|jpeg|png|webp)$/.test(e);
+  if(pic&&file.type!=="image/gif"&&file.type!=="image/svg+xml"&&window.createImageBitmap){
+    return createImageBitmap(file).then(function(bmp){
+      var s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+      if(s===1&&type&&file.size<1500000)return {blob:file,type:type,name:nm};
+      var c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+      c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      return new Promise(function(res,rej){c.toBlob(function(b){b?res({blob:b,type:"image/jpeg",name:nm.replace(/\.[a-z0-9]+$/i,"")+".jpg"}):rej({code:"unsupported_type"})},"image/jpeg",0.82)})
+    }).catch(function(){if(type)return {blob:file,type:type,name:nm};throw {code:"unsupported_type"}})}
+  if(!type){if(window.HUB_ANYTYPE)type=file.type||"application/octet-stream";else return Promise.reject({code:"unsupported_type"})}
+  return Promise.resolve({blob:file,type:type,name:nm})}
+function upload(file){
+  if(!assets)return Promise.reject({code:"not_granted"});
+  return prep(file).then(function(p){return assets.upload(p.blob,{type:p.type,name:p.name}).then(function(r){return {id:r.id,name:p.name,ct:r.contentType||p.type,size:r.sizeBytes||p.blob.size}})})}
+function dropAsset(a){if(a&&a.id&&assets)assets.delete(a.id).catch(function(){})}
+
+/* ---------- sheet (add / edit) ---------- */
+var sheetCtx=null;
+function closeSheet(){$("#scrim").hidden=true;sheetCtx=null}
+function field(f,v,ctx){
+  var id="f-"+f[0],lab='<label class="fld" for="'+id+'">'+esc(f[1])+(f[3]?" *":"");
+  if(f[2]==="area")return lab+'<textarea id="'+id+'">'+esc(v)+'</textarea></label>';
+  if(f[2]==="select")return lab+'<select id="'+id+'">'+f[4].map(function(o){return '<option'+(o===(v||f[4][0])?" selected":"")+'>'+esc(o)+'</option>'}).join("")+'</select></label>';
+  if(f[2]==="bldg"){var bs=of(ctx.job,"bldg");return lab+'<select id="'+id+'"><option value="">No building</option>'+bs.map(function(b){return '<option value="'+esc(b.id)+'"'+(b.id===v?" selected":"")+'>'+esc(b.name)+'</option>'}).join("")+'</select></label>'}
+  var dl=f[4]?'<datalist id="dl-'+f[0]+'">'+f[4].map(function(o){return '<option value="'+esc(o)+'">'}).join("")+'</datalist>':"";
+  return lab+'<input id="'+id+'" type="'+f[2]+'" value="'+esc(v)+'"'+(f[4]?' list="dl-'+f[0]+'"':"")+' autocomplete="off">'+dl+'</label>'}
+function openItem(kind,it,preset){
+  var K=KINDS[kind];sheetCtx={type:"item",kind:kind,it:it||null,job:route.id};
+  var v=it||preset||{};
+  var h='<h2>'+(it?"Edit ":"Add ")+esc(K.label.toLowerCase())+'</h2>';
+  if(K.file&&assets)h+='<label class="fld" for="f-file">'+(K.file==="image"?"Photo":"Photo or file")+(K.fileReq&&!it?" *":"")+(it&&it.asset?" (leave empty to keep the current one)":"")+
+    '<input id="f-file" type="file"'+(K.multi&&!it?" multiple":"")+' '+(K.file==="image"?'accept="image/*"':window.HUB_ANYTYPE?"":'accept="image/*,application/pdf,video/mp4,video/webm,.csv,.txt,.md,.json"')+'></label>';
+  h+=K.fields.map(function(f){return field(f,v[f[0]]||"",sheetCtx)}).join("");
+  h+='<div class="err" id="serr" hidden></div><div class="foot">'+(it?'<button class="btn danger" type="button" data-act="sdel">Delete</button>':"")+'<span class="sp"></span><button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn acc" type="submit" id="ssave">Save</button></div>';
+  $("#sheet").innerHTML=h;$("#scrim").hidden=false;
+  var first=$("#sheet").querySelector("input:not([type=file]),textarea");if(first&&!it)try{first.focus()}catch(e){}}
+function openJob(j){
+  sheetCtx={type:"job",job:j||null};var v=j||{};
+  var F=[["name","Jobsite name","text",1],["builder","Builder / GC","text"],["address","Address","text"],["railType","Rail type","text"],["colour","Colour","text"],["notes","Notes","area"]];
+  $("#sheet").innerHTML='<h2>'+(j?"Edit jobsite":"Add a jobsite")+'</h2>'+F.map(function(f){return field(f,v[f[0]]||"",{})}).join("")+
+    '<div class="err" id="serr" hidden></div><div class="foot">'+(j?'<button class="btn danger" type="button" data-act="sdel">Delete jobsite</button>':"")+'<span class="sp"></span><button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn acc" type="submit" id="ssave">Save</button></div>';
+  $("#scrim").hidden=false}
+function openFloor(fl){
+  sheetCtx={type:"floor",fl:fl||null,job:route.id};var v=fl||{};
+  var bn={};jobFloors(route.id).forEach(function(f){if(f.bldg)bn[f.bldg]=1});of(route.id,"bldg").forEach(function(b){if(b.name)bn[b.name]=1});
+  var F=[["bldg","Building (leave empty if only one)","text",0,Object.keys(bn)],["level","Floor (3, Penthouse, Rooftop\u2026)","text",1],["unitsTxt","Unit numbers (like 301-318, 320)","area"],["rail","Rail, mount and post height","text"],["note","Floor note","area"]];
+  var vals={bldg:v.bldg||"",level:v.level||"",unitsTxt:fl?ukeys(fl).join(", "):"",rail:v.rail||"",note:v.note||""};
+  $("#sheet").innerHTML='<h2>'+(fl?"Edit floor":"Add a floor")+'</h2>'+F.map(function(f){return field(f,vals[f[0]],{})}).join("")+
+    (fl&&ukeys(fl).length?'<div class="fld">Mark every unit on this floor<div class="row" style="gap:6px;margin-top:4px">'+CATS.slice(0,4).map(function(c){return '<button class="btn ghost sm" type="button" data-act="fall" data-k="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div></div>':"")+
+    '<div class="err" id="serr" hidden></div><div class="foot">'+(fl?'<button class="btn danger" type="button" data-act="sdel">Delete floor</button>':"")+'<span class="sp"></span><button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn acc" type="submit" id="ssave">Save</button></div>';
+  $("#scrim").hidden=false}
+function openUnit(fl,k){
+  var u=(fl.units||{})[k]||{};sheetCtx={type:"unitd",fl:fl,u:k,job:route.id};
+  $("#sheet").innerHTML='<h2>Unit '+esc(k)+'</h2><div class="fld">'+esc(floorName(fl))+'</div>'+field(["n","Note (what needs fixing, what is missing\u2026)","area"],u.n||"",{})+field(["r","Rail or mount, if different from the floor","text"],u.r||"",{})+
+    '<div class="err" id="serr" hidden></div><div class="foot"><button class="btn danger" type="button" data-act="sdel">Remove unit</button><span class="sp"></span><button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn acc" type="submit" id="ssave">Save</button></div>';
+  $("#scrim").hidden=false}
+function floorDoc(fl){var d={};Object.keys(fl).forEach(function(k){if(k!=="id")d[k]=fl[k]});d.units=JSON.parse(JSON.stringify(fl.units||{}));return d}
+function sErr(t){var e=$("#serr");e.textContent=t;e.hidden=false}
+function val(k){var el=$("#f-"+k);return el?String(el.value).trim():""}
+function busy(on,txt){var b=$("#ssave");if(b){b.disabled=on;b.textContent=on?(txt||"Saving…"):"Save"}}
+function submitSheet(){
+  var c=sheetCtx;if(!c||!db)return;
+  if(c.type==="floor"){
+    var lv=val("level");if(!lv)return sErr("Enter the floor, like 3 or Penthouse.");
+    var list=parseUnits(val("unitsTxt")),old=c.fl?(c.fl.units||{}):{},units={};
+    list.forEach(function(k){units[k]=old[k]?JSON.parse(JSON.stringify(old[k])):{}});
+    var fd=c.fl?floorDoc(c.fl):{job:c.job,at:Date.now(),by:me||""};
+    fd.bldg=val("bldg");fd.level=lv;fd.order=/^\d+$/.test(lv)?+lv:(/^(ph|pent|roof)/i.test(lv)?900:500);fd.rail=val("rail");fd.note=val("note");fd.units=units;
+    busy(true);return db.doc("floors/"+(c.fl?c.fl.id:nid())).set(fd).then(closeSheet,function(e){busy(false);sErr(whyFail(e))})}
+  if(c.type==="unitd"){
+    var pu={};pu[c.u]={n:val("n"),r:val("r")};busy(true);
+    return db.doc("floors/"+c.fl.id).update({units:pu}).then(closeSheet,function(e){busy(false);sErr(whyFail(e))})}
+  if(c.type==="job"){
+    var d={name:val("name"),builder:val("builder"),address:val("address"),railType:val("railType"),colour:val("colour"),notes:val("notes")};
+    if(!d.name)return sErr("Give the jobsite a name.");
+    busy(true);var id=c.job?c.job.id:nid();
+    var p=c.job?db.doc("jobs/"+id).update(d):db.doc("jobs/"+id).set(Object.assign(d,{at:Date.now(),by:me||""}));
+    return p.then(function(){closeSheet();if(!c.job)go("job-"+id)},function(e){busy(false);sErr(whyFail(e))})}
+  var K=KINDS[c.kind],data={},miss=null;
+  K.fields.forEach(function(f){data[f[0]]=val(f[0]);if(f[3]&&!data[f[0]])miss=miss||f[1]});
+  if(miss)return sErr("Fill in: "+miss+".");
+  var fi=$("#f-file"),files=fi&&fi.files?Array.prototype.slice.call(fi.files):[];
+  if(data.link&&!/^https:\/\//.test(data.link))return sErr("Links need to start with https://");
+  if(K.fileReq&&!c.it&&!files.length&&!data.link)return sErr(K.file==="image"?"Choose at least one photo.":"Choose a file or paste a link.");
+  busy(true,files.length?"Uploading…":"Saving…");
+  var job=c.job,done=0;
+  function fail(e){busy(false);sErr(whyFail(e)+(done?" ("+done+" saved before this.)":""))}
+  if(c.it){
+    var step=files.length?upload(files[0]).then(function(a){var old=c.it.asset;data.asset=a;return old}):Promise.resolve(null);
+    return step.then(function(old){data.edited=Date.now();return db.doc("items/"+c.it.id).update(data).then(function(){dropAsset(old);closeSheet()})}).catch(fail)}
+  var base=Object.assign({job:job,kind:c.kind,by:me||""},data);
+  if(!files.length)return db.doc("items/"+nid()).set(Object.assign(base,{at:Date.now()})).then(closeSheet,fail);
+  (function next(i){
+    if(i>=files.length)return closeSheet();
+    busy(true,"Uploading "+(i+1)+" of "+files.length+"…");
+    upload(files[i]).then(function(a){return db.doc("items/"+nid()).set(Object.assign({},base,{asset:a,at:Date.now()}))}).then(function(){done++;next(i+1)},fail)
+  })(0)}
+var delArm=null;
+function sheetDelete(btn){
+  var c=sheetCtx;if(!c)return;
+  if(delArm!==btn){delArm=btn;btn.textContent=c.type==="job"?"Tap again to delete this jobsite and everything in it":c.type==="floor"?"Tap again to delete this floor and its units":"Tap again to delete";return}
+  delArm=null;btn.disabled=true;
+  function bad(e){btn.disabled=false;sErr(whyFail(e))}
+  if(c.type==="floor")return db.doc("floors/"+c.fl.id).delete().then(closeSheet,bad);
+  if(c.type==="unitd"){var cur=floorById(c.fl.id)||c.fl,nd=floorDoc(cur);delete nd.units[c.u];return db.doc("floors/"+cur.id).set(nd).then(closeSheet,bad)}
+  if(c.type==="item")return removeItem(c.it).then(closeSheet,function(e){btn.disabled=false;sErr(whyFail(e))});
+  var jid=c.job.id,list=of(jid).concat(jobFloors(jid).map(function(f){return {id:f.id,_fl:1}}));
+  (function next(i){
+    if(i>=list.length)return db.doc("jobs/"+jid).delete().then(function(){closeSheet();go("home")},function(e){btn.disabled=false;sErr(whyFail(e))});
+    removeItem(list[i]).then(function(){next(i+1)},function(e){btn.disabled=false;sErr(whyFail(e))})
+  })(0)}
+function removeItem(it){if(it._fl)return db.doc("floors/"+it.id).delete();return db.doc("items/"+it.id).delete().then(function(){dropAsset(it.asset)})}
+function itemById(id){for(var i=0;i<items.length;i++)if(items[i].id===id)return items[i];return null}
+
+/* ---------- lightbox ---------- */
+function view(id){var it=itemById(id);if(!it||!it.asset)return;var cap=[it.where,it.caption||it.title||it.label||it.text].filter(Boolean).join(" · ");
+  var L=$("#light");
+  L.innerHTML='<img src="'+blob(it.asset.id)+'" alt="'+esc(cap||"Photo")+'"><div class="cap">'+esc(cap)+'<div class="by" style="color:#cbd5e1">'+byline(it)+'</div></div><div class="row"><a class="btn ghost sm" href="'+flink(it.asset.id)+'" target="_blank" rel="noopener">Open full size</a>'+
+    (it.kind==="photo"&&!readOnly?'<button class="btn ghost sm" type="button" data-act="edit" data-id="'+esc(it.id)+'">Edit</button>':"")+'<button class="btn sm acc" type="button" data-act="lclose">Close</button></div>';
+  L.hidden=false}
+
+/* ---------- messages ---------- */
+function setPend(f){pendFile=f;var p=$("#pend");if(f){p.textContent="Attached: "+f.name+" (tap + to change)";p.hidden=false}else{p.hidden=true}}
+function sendMsg(){
+  if(!db)return;var ta=$("#msgtxt"),text=ta.value.trim(),f=pendFile;if(!text&&!f)return;
+  var b=$("#send");b.disabled=true;b.textContent=f?"Uploading…":"Sending…";var job=route.id;
+  (f?upload(f):Promise.resolve(null)).then(function(a){var d={job:job,kind:"msg",text:text,by:me||"",at:Date.now()};if(a)d.asset=a;return db.doc("items/"+nid()).set(d)})
+   .then(function(){ta.value="";ta.style.height="";setPend(null);$("#msgfile").value=""},function(e){toast(whyFail(e));render()})
+   .then(function(){b.disabled=false;b.textContent="Send"})}
+
+/* ---------- routing + events ---------- */
+function go(h){if(location.hash==="#"+h){readHash()}else{location.hash=h}}
+function readHash(){var h=(location.hash||"").replace(/^#/,"");
+  if(h==="messages"){route={view:"inbox",id:null}}else if(h.indexOf("job-")===0){var id=h.slice(4);if(route.id!==id){tab=id==="general"?"msg":"over";lastMsgCount=-1}if(pendTab){tab=pendTab;pendTab=null;lastMsgCount=-1}route={view:"job",id:id}}else{route={view:"home",id:null}}
+  render();if(route.view!=="job"||tab!=="msg")window.scrollTo(0,0)}
+window.addEventListener("hashchange",readHash);
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-act]");if(!t)return;var a=t.dataset.act;
+  if(a!=="sdel")delArm=null;
+  if(a==="home")go("home");
+  else if(a==="tab"){tab=t.dataset.tab;lastMsgCount=-1;render();if(tab!=="msg")window.scrollTo(0,0)}
+  else if(a==="df"){dfilter=t.dataset.f;render()}
+  else if(a==="imode"){imode=t.dataset.m;render()}
+  else if(a==="gomsg"){pendTab="msg";go("job-"+t.dataset.id)}
+  else if(a==="uf"){ufilter=t.dataset.f;render()}
+  else if(a==="addfloor")openFloor(null);
+  else if(a==="editfloor"){var ef=floorById(t.dataset.fl);if(ef)openFloor(ef)}
+  else if(a==="unit"){var uf=floorById(t.dataset.fl);if(uf&&!readOnly)openUnit(uf,t.dataset.u)}
+  else if(a==="ut"){var tf=floorById(t.dataset.fl);if(tf&&db){var k=t.dataset.k,un=t.dataset.u,on=!((tf.units[un]||{})[k]),pp={};pp[un]={};pp[un][k]=on;pp[un][k+"At"]=Date.now();t.setAttribute("aria-pressed",String(on));
+    db.doc("floors/"+tf.id).update({units:pp}).catch(function(e){toast(whyFail(e));render()})}}
+  else if(a==="fall"){var c2=sheetCtx;if(c2&&c2.fl&&db){var cf=floorById(c2.fl.id)||c2.fl,pa={};ukeys(cf).forEach(function(u){pa[u]={};pa[u][t.dataset.k]=true});t.disabled=true;
+    db.doc("floors/"+cf.id).update({units:pa}).then(function(){t.textContent="Done";},function(e){t.disabled=false;sErr(whyFail(e))})}}
+  else if(a==="newjob")openJob(null);
+  else if(a==="editjob")openJob(jobById(route.id));
+  else if(a==="add")openItem(t.dataset.kind,null,t.dataset.bldg?{bldg:t.dataset.bldg}:null);
+  else if(a==="edit"){var it=itemById(t.dataset.id);$("#light").hidden=true;if(it)openItem(it.kind,it)}
+  else if(a==="close")closeSheet();
+  else if(a==="sdel")sheetDelete(t);
+  else if(a==="view")view(t.dataset.id);
+  else if(a==="lclose")$("#light").hidden=true;
+  else if(a==="tog"){var d=itemById(t.dataset.id);if(d&&db){t.disabled=true;db.doc("items/"+d.id).update({status:d.status==="Fixed"?"Open":"Fixed",fixedAt:Date.now(),fixedBy:me||""}).catch(function(e){toast(whyFail(e));render()})}}
+  else if(a==="del"){var x=itemById(t.dataset.id);if(!x)return;if(t.dataset.arm){removeItem(x).catch(function(e){toast(whyFail(e))})}else{t.dataset.arm="1";t.textContent="Tap again to delete"}}
+});
+$("#sheet").addEventListener("submit",function(e){e.preventDefault();submitSheet()});
+$("#scrim").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+$("#light").addEventListener("click",function(e){if(e.target===this)this.hidden=true});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("#light").hidden)$("#light").hidden=true;else if(!$("#scrim").hidden)closeSheet()}});
+document.addEventListener("input",function(e){
+  if(e.target.id==="q"){q=e.target.value;renderHome($("#main"))}
+  if(e.target.id==="msgtxt"){e.target.style.height="auto";e.target.style.height=Math.min(120,e.target.scrollHeight)+"px"}});
+$("#send").addEventListener("click",sendMsg);
+$("#clip").addEventListener("click",function(){$("#msgfile").click()});
+$("#msgfile").addEventListener("change",function(){setPend(this.files&&this.files[0]||null)});
+
+/* ---------- start ---------- */
+function fail(msg){setSync("off","Offline");if(!ready){$("#main").dataset.view="";$("#main").innerHTML='<div class="empty">'+esc(msg)+'</div>'}}
+window.HUB_RERENDER=function(){if(ready)render()};
+function start(){
+  if(!window.claude||!window.claude.use){return fail("Open the hub from its Claude link while signed in. The shared data only loads there.")}
+  Promise.all([claude.use("db"),claude.use("user"),claude.use("assets")]).then(function(r){
+    db=r[0];user=r[1];assets=r[2];
+    if(!db)return fail("The hub couldn't load its shared data. Make sure you are signed in to Claude, then open the link again.");
+    var slow=setTimeout(function(){if(!ready)$("#boot")&&($("#boot").textContent="Still trying to reach the hub. Check your signal.");setSync("","Slow connection")},10000);
+    var got={j:false,i:false,f:false};
+    function landed(k,snap){got[k]=true;if(got.j&&got.i&&got.f){if(!snap.metadata||!snap.metadata.fromCache){clearTimeout(slow);setSync("on","Live")}var first=!ready;ready=true;if(first)readHash();else render()}}
+    function dead(e){clearTimeout(slow);fail(e&&e.code==="revoked"?"Your access to the hub changed. Ask Matt to share it with you again.":"The hub lost its connection. Close it and open the link again.")}
+    var idp=user&&user.id?user.id():Promise.resolve(null);
+    idp.then(function(id){me=id},function(){}).then(function(){
+      if(user&&user.can)user.can("data.write").then(function(v){if(v===false){readOnly=true;render()}},function(){});
+      db.collection("jobs").onSnapshot(function(s){jobs=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});landed("j",s)},dead);
+      db.collection("items").onSnapshot(function(s){items=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});landed("i",s)},dead);
+      db.collection("floors").onSnapshot(function(s){floors=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});landed("f",s)},dead);
+    });
+  },function(){fail("The hub couldn't load. Close it and open the link again.")});
+}
+start();
+})();
+</script>
+</body>
+</html>
